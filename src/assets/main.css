@@ -1,0 +1,6 @@
+@import './base.css';
+
+html, body {
+  height: 100%; /* 必须先给 html/body 高度 */
+  margin: 0;
+}
