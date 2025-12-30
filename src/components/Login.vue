@@ -16,9 +16,10 @@
         size="large"
         label-width="auto"
       >
-        <el-form-item label="用户名" prop="name">
-          <el-input v-model="User.name" placeholder="请输入用户名" />
+        <el-form-item label="用户名" prop="username">
+          <el-input v-model="User.username" placeholder="请输入用户名" />
         </el-form-item>
+
         
         <el-form-item label="密码" prop="password">
           <el-input
@@ -33,6 +34,11 @@
           <el-button type="primary" @click="onSubmit">登录</el-button>
           <el-button @click="onCancel">取消</el-button>
         </el-form-item>
+        <el-form-item>
+          <div class="register-link">
+            没有账号？<el-link type="primary" @click="goToRegister">去注册</el-link>
+          </div>
+        </el-form-item>
       </el-form>
     </transition>
   </div>
@@ -41,19 +47,24 @@
 <script lang="js" setup>
 import { ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
 
 // 控制显示隐藏
-const showCard = ref(false)
+const showCard = ref(true)
 
 const User = reactive({
+  username: '',
   name: '',
-  password: ''
+  password: '',
+  email: ''
 })
 
 const loginForm = ref(null)
 
 const rules = {
-  name: [
+  username: [
     { required: true, message: '请输入用户名', trigger: 'blur' }
   ],
   password: [
@@ -69,8 +80,8 @@ const onSubmit = () => {
 
   loginForm.value.validate((valid) => {
     if (valid) {
-      console.log('提交登录：', User)
       ElMessage.success('登录成功')
+      router.push('/home')
     } else {
       ElMessage.warning('请填写完整信息')
     }
@@ -78,8 +89,14 @@ const onSubmit = () => {
 }
 
 const onCancel = () => {
+  User.username = ''
   User.name = ''
   User.password = ''
+  User.email = ''
+}
+
+const goToRegister = () => {
+  router.push('/register')
 }
 </script>
 
@@ -122,9 +139,15 @@ html, body {
 }
 
 .button {
+  width: 100%;
   display: flex;
   justify-content: center;
   gap: 20px;
+}
+
+.register-link {
+  width: 100%;
+  text-align: center;
 }
 
 /* fade过渡效果 */

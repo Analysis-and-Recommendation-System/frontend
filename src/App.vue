@@ -1,8 +1,11 @@
 <template>
-	<head>login</head>
-	<Login />
+  <Menu v-if="!['/login', '/register'].includes($route.path)" />
+  <router-view />
 </template>
 
 <script setup>
-	import Login from "@/components/Login.vue"
+import Menu from './components/Menu.vue'
+</script>
+
+<script setup>
 </script>
