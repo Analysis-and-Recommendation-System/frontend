@@ -3,13 +3,12 @@
     <div class="welcome-card">
       <div class="welcome-content">
         <div class="icon-wrapper">
-          <el-icon :size="80" color="#409EFF"><House /></el-icon>
+          <el-icon :size="80" color="#409EFF"><School /></el-icon>
         </div>
-        <h1 class="welcome-title">欢迎使用本系统</h1>
-        <p class="welcome-subtitle">Welcome to Our System</p>
+        <h1 class="welcome-title">高校推荐系统</h1>
+        <p class="welcome-subtitle">为您的未来选择最合适的高校</p>
         <div class="divider"></div>
-        <p class="welcome-text">这是一个功能完善的管理系统，您可以在这里进行各种操作。</p>
-        <p class="welcome-text-en">This is a comprehensive management system where you can perform various operations.</p>
+        <p class="welcome-text">本系统提供全面的高校信息查询和智能推荐功能，帮助您做出明智的升学选择。</p>
         <div class="actions">
           <el-button type="primary" size="large" @click="goToProfile">
             <el-icon><User /></el-icon>
@@ -27,7 +26,7 @@
 
 <script setup>
 import { useRouter } from 'vue-router'
-import { House, User, Search } from '@element-plus/icons-vue'
+import { School, User, Search } from '@element-plus/icons-vue'
 
 const router = useRouter()
 
@@ -91,18 +90,19 @@ const goToQuery = () => {
 }
 
 .welcome-title {
-  font-size: 36px;
+  font-size: 42px;
   font-weight: 600;
   color: #303133;
   margin: 0 0 10px 0;
-  letter-spacing: 1px;
+  letter-spacing: 4px;
 }
 
 .welcome-subtitle {
   font-size: 18px;
-  color: #909399;
+  color: #606266;
   margin: 0 0 30px 0;
   font-weight: 400;
+  letter-spacing: 2px;
 }
 
 .divider {
@@ -117,15 +117,8 @@ const goToQuery = () => {
   font-size: 16px;
   color: #606266;
   margin: 15px 0;
-  line-height: 1.8;
-}
-
-.welcome-text-en {
-  font-size: 14px;
-  color: #909399;
-  margin: 10px 0;
-  font-style: italic;
-  line-height: 1.6;
+  line-height: 2;
+  letter-spacing: 1px;
 }
 
 .actions {

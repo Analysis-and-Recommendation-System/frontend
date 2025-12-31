@@ -9,11 +9,11 @@
       label-width="auto"
     >
       <el-form-item label="用户名" prop="username">
-        <el-input v-model="User.username" placeholder="请输入用户名" disabled />
+        <el-input v-model="User.username" placeholder="请输入用户名（5-16位字母数字下划线）" />
       </el-form-item>
 
-      <el-form-item label="姓名" prop="name">
-        <el-input v-model="User.name" placeholder="请输入姓名" />
+      <el-form-item label="昵称" prop="nickname">
+        <el-input v-model="User.nickname" placeholder="请输入昵称（1-10个字符）" />
       </el-form-item>
 
       <el-form-item label="邮箱" prop="email">
@@ -43,29 +43,36 @@
 </template>
 
 <script lang="js" setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
+import { register } from '../api/user'
 
 const router = useRouter()
 
 const User = reactive({
   username: '',
   name: '',
+  nickname: '',
   email: '',
   password: ''
 })
 
 const registerForm = ref(null)
 
-const generateUsername = (name) => {
+const generateUsername = (username) => {
   const timestamp = Date.now().toString().slice(-4)
-  return name + timestamp
+  return username + timestamp
 }
 
 const rules = {
-  name: [
-    { required: true, message: '请输入姓名', trigger: 'blur' }
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { pattern: /^[a-zA-Z0-9_]{5,16}$/, message: '用户名只能包含字母、数字和下划线，长度为5-16位', trigger: 'blur' }
+  ],
+  nickname: [
+    { required: true, message: '请输入昵称', trigger: 'blur' },
+    { pattern: /^\S{1,10}$/, message: '昵称为1-10个非空字符', trigger: 'blur' }
   ],
   email: [
     { required: true, message: '请输入邮箱', trigger: 'blur' },
@@ -73,7 +80,7 @@ const rules = {
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, message: '密码长度不能少于6位', trigger: 'blur' }
+    { pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d@$!%*?&]{6,16}$/, message: '密码必须包含大小写字母和数字，长度为6-16位', trigger: 'blur' }
   ]
 }
 
@@ -83,13 +90,17 @@ const onSubmit = () => {
     return
   }
 
-  registerForm.value.validate((valid) => {
+  registerForm.value.validate(async (valid) => {
     if (valid) {
-      console.log('注册信息：', User)
-      ElMessage.success('注册成功')
-      setTimeout(() => {
-        router.push('/login')
-      }, 1000)
+      try {
+        await register(User.username, User.password, User.nickname, User.email)
+        ElMessage.success('注册成功，请登录')
+        setTimeout(() => {
+          router.push('/login')
+        }, 1000)
+      } catch (error) {
+        console.error('注册失败:', error)
+      }
     } else {
       ElMessage.warning('请填写完整信息')
     }
@@ -97,19 +108,16 @@ const onSubmit = () => {
 }
 
 const onCancel = () => {
+  User.username = ''
+  User.nickname = ''
   User.name = ''
   User.email = ''
   User.password = ''
-  User.username = ''
 }
 
 const goToLogin = () => {
   router.push('/login')
 }
-
-onMounted(() => {
-  User.username = generateUsername('user')
-})
 </script>
 
 <style scoped>

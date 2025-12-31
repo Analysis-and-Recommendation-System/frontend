@@ -10,7 +10,7 @@
             <el-icon><Camera /></el-icon>
           </div>
         </div>
-        <h3 class="user-name">{{ user.name }}</h3>
+        <h3 class="user-name">{{ user.nickname }}</h3>
         <input
           ref="avatarInputRef"
           type="file"
@@ -23,6 +23,9 @@
         <el-descriptions :column="1" :label-style="{ width: '80px' }" border>
           <el-descriptions-item label="用户名">
             <span class="info-value">{{ user.username }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="昵称">
+            <span class="info-value">{{ user.nickname }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="邮箱">
             <span class="info-value">{{ user.email }}</span>
@@ -45,13 +48,28 @@
       </div>
     </el-card>
 
+    <el-dialog v-model="showEditDialog" title="编辑资料" width="400px">
+      <el-form :model="editForm" :rules="editRules" ref="editFormRef" label-width="90px">
+        <el-form-item label="昵称" prop="nickname">
+          <el-input v-model="editForm.nickname" placeholder="请输入昵称（1-10个非空字符）" />
+        </el-form-item>
+        <el-form-item label="邮箱" prop="email">
+          <el-input v-model="editForm.email" placeholder="请输入邮箱" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showEditDialog = false">取消</el-button>
+        <el-button type="primary" @click="handleEditSubmit" :loading="updating">确定</el-button>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="showChangePasswordDialog" title="修改密码" width="400px">
       <el-form :model="passwordForm" :rules="passwordRules" ref="passwordFormRef" label-width="90px">
         <el-form-item label="旧密码" prop="oldPassword">
           <el-input v-model="passwordForm.oldPassword" type="password" show-password placeholder="请输入旧密码" />
         </el-form-item>
         <el-form-item label="新密码" prop="newPassword">
-          <el-input v-model="passwordForm.newPassword" type="password" show-password placeholder="请输入新密码" />
+          <el-input v-model="passwordForm.newPassword" type="password" show-password placeholder="请输入新密码（6-16位，包含大小写字母和数字）" />
         </el-form-item>
         <el-form-item label="确认新密码" prop="confirmPassword">
           <el-input v-model="passwordForm.confirmPassword" type="password" show-password placeholder="请再次输入新密码" />
@@ -59,35 +77,47 @@
       </el-form>
       <template #footer>
         <el-button @click="showChangePasswordDialog = false">取消</el-button>
-        <el-button type="primary" @click="handlePasswordChange">确定</el-button>
+        <el-button type="primary" @click="handlePasswordChange" :loading="changingPassword">确定</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { reactive, ref, computed, onMounted } from 'vue'
+import { reactive, ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { Edit, SwitchButton, Key, Camera } from '@element-plus/icons-vue'
+import { getUserInfo, updateUser, updatePwd } from '../api/user'
 
 const router = useRouter()
 
 const user = reactive({
-  username: 'user1234',
-  name: '张三',
-  email: 'zhangsan@example.com'
+  id: null,
+  username: '',
+  nickname: '',
+  email: '',
+  userPic: ''
 })
 
 const avatarUrl = ref('')
 const avatarInputRef = ref(null)
 
 const showChangePasswordDialog = ref(false)
+const showEditDialog = ref(false)
 const passwordFormRef = ref(null)
+const editFormRef = ref(null)
+const updating = ref(false)
+const changingPassword = ref(false)
 const passwordForm = reactive({
   oldPassword: '',
   newPassword: '',
   confirmPassword: ''
+})
+
+const editForm = reactive({
+  nickname: '',
+  email: ''
 })
 
 const validateConfirmPassword = (rule, value, callback) => {
@@ -106,46 +136,102 @@ const passwordRules = {
   ],
   newPassword: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
-    { min: 6, message: '密码长度不能少于6位', trigger: 'blur' }
+    { pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d@$!%*?&]{6,16}$/, message: '密码必须包含大小写字母和数字，长度为6-16位', trigger: 'blur' }
   ],
   confirmPassword: [
     { validator: validateConfirmPassword, trigger: 'blur' }
   ]
 }
 
+const editRules = {
+  nickname: [
+    { required: true, message: '请输入昵称', trigger: 'blur' },
+    { pattern: /^\S{1,10}$/, message: '昵称为1-10个非空字符', trigger: 'blur' }
+  ],
+  email: [
+    { required: true, message: '请输入邮箱', trigger: 'blur' },
+    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
+  ]
+}
+
+const loadUserInfo = async () => {
+  try {
+    const res = await getUserInfo()
+    console.log('用户信息:', res.data)
+    user.id = res.data.id
+    user.username = res.data.username
+    user.nickname = res.data.nickname
+    user.email = res.data.email
+    user.userPic = res.data.userPic
+
+    // 优先从 localStorage 读取头像，如果没有再使用后端返回的
+    const localAvatar = localStorage.getItem(`avatar_${user.username}`)
+    avatarUrl.value = localAvatar || res.data.userPic || 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png'
+  } catch (error) {
+    console.error('获取用户信息失败:', error)
+    ElMessage.error('获取用户信息失败，请重新登录')
+    router.push('/login')
+  }
+}
+
 const handleEdit = () => {
-  ElMessage.info('编辑功能开发中')
+  editForm.nickname = user.nickname
+  editForm.email = user.email
+  showEditDialog.value = true
+}
+
+const handleEditSubmit = () => {
+  if (!editFormRef.value) return
+  editFormRef.value.validate(async (valid) => {
+    if (valid) {
+      updating.value = true
+      try {
+        await updateUser({
+          id: user.id,
+          nickname: editForm.nickname,
+          email: editForm.email
+        })
+        user.nickname = editForm.nickname
+        user.email = editForm.email
+        ElMessage.success('资料更新成功')
+        showEditDialog.value = false
+      } catch (error) {
+        console.error('更新资料失败:', error)
+        ElMessage.error('更新失败，请稍后重试')
+      } finally {
+        updating.value = false
+      }
+    }
+  })
 }
 
 const handlePasswordChange = () => {
   if (!passwordFormRef.value) return
-  passwordFormRef.value.validate((valid) => {
+  passwordFormRef.value.validate(async (valid) => {
     if (valid) {
-      ElMessage.success('密码修改成功')
-      showChangePasswordDialog.value = false
-      passwordForm.oldPassword = ''
-      passwordForm.newPassword = ''
-      passwordForm.confirmPassword = ''
+      changingPassword.value = true
+      try {
+        await updatePwd(passwordForm.oldPassword, passwordForm.newPassword, passwordForm.confirmPassword)
+        ElMessage.success('密码修改成功')
+        showChangePasswordDialog.value = false
+        passwordForm.oldPassword = ''
+        passwordForm.newPassword = ''
+        passwordForm.confirmPassword = ''
+      } catch (error) {
+        console.error('修改密码失败:', error)
+        ElMessage.error('密码修改失败，请检查旧密码是否正确')
+      } finally {
+        changingPassword.value = false
+      }
     }
   })
 }
 
 const handleLogout = () => {
+  console.log('退出登录被调用')
+  localStorage.removeItem('token')
   ElMessage.success('退出登录')
   router.push('/login')
-}
-
-const loadAvatar = () => {
-  const savedAvatar = localStorage.getItem(`avatar_${user.username}`)
-  if (savedAvatar) {
-    avatarUrl.value = savedAvatar
-  } else {
-    try {
-      avatarUrl.value = new URL(`../assets/avatars/${user.username}.png`, import.meta.url).href
-    } catch {
-      avatarUrl.value = 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png'
-    }
-  }
 }
 
 const handleAvatarClick = () => {
@@ -164,8 +250,9 @@ const handleAvatarChange = (event) => {
   const reader = new FileReader()
   reader.readAsDataURL(file)
   reader.onload = () => {
-    avatarUrl.value = reader.result
+    // 使用 localStorage 存储头像
     localStorage.setItem(`avatar_${user.username}`, reader.result)
+    avatarUrl.value = reader.result
     ElMessage.success('头像更换成功')
   }
   reader.onerror = () => {
@@ -174,7 +261,14 @@ const handleAvatarChange = (event) => {
 }
 
 onMounted(() => {
-  loadAvatar()
+  const token = localStorage.getItem('token')
+  console.log('Token:', token)
+  if (!token) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
+  loadUserInfo()
 })
 </script>
 

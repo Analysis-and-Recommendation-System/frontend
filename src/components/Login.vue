@@ -48,10 +48,10 @@
 import { ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
+import { login } from '../api/user'
 
 const router = useRouter()
 
-// 控制显示隐藏
 const showCard = ref(true)
 
 const User = reactive({
@@ -65,10 +65,12 @@ const loginForm = ref(null)
 
 const rules = {
   username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' }
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { pattern: /^[a-zA-Z0-9_]{5,16}$/, message: '用户名只能包含字母、数字和下划线，长度为5-16位', trigger: 'blur' }
   ],
   password: [
-    { required: true, message: '请输入密码', trigger: 'blur' }
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d@$!%*?&]{6,16}$/, message: '密码必须包含大小写字母和数字，长度为6-16位', trigger: 'blur' }
   ]
 }
 
@@ -78,10 +80,16 @@ const onSubmit = () => {
     return
   }
 
-  loginForm.value.validate((valid) => {
+  loginForm.value.validate(async (valid) => {
     if (valid) {
-      ElMessage.success('登录成功')
-      router.push('/home')
+      try {
+        const res = await login(User.username, User.password)
+        localStorage.setItem('token', res.data)
+        ElMessage.success('登录成功')
+        router.push('/home')
+      } catch (error) {
+        console.error('登录失败:', error)
+      }
     } else {
       ElMessage.warning('请填写完整信息')
     }
